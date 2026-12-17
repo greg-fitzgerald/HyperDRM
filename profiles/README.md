@@ -1,7 +1,7 @@
 # TV model calibration profiles
 
-The built-in LG G4 profile is measured. Other models do not have verified spatial
-profiles yet. Auto uses uniform average colors on an unknown model, unless an
+The built-in LG G4 profile is measured. Community profiles are optional imports.
+Auto uses uniform average colors on an unknown model, unless an
 imported custom profile matches its exact reported model identifier.
 
 To import measured data, select Custom in the TV app, paste the profile JSON,
@@ -33,6 +33,22 @@ SoC or firmware; document that test context with contributed profiles.
 Profiles only control spatial region assignment. Saturation, brightness and
 smoothing remain receiver settings. Runtime selection invalidates the generated
 HyperHDR geometry and refreshes the Hyperion LED mapping without capture restart.
+
+## Community profiles
+
+- **LG G6 65-inch** — [OLED65G69LS.DEUQLJP.json](OLED65G69LS.DEUQLJP.json).
+  Tested on firmware 43.22.38 with HyperDRM 0.15.12 and HyperHDR during Netflix
+  playback. The rectangle bounds are estimates from spatial test patterns,
+  not exact hardware sampling boundaries. The map uses 15 of the 16 readings;
+  index 14 was black in the Netflix checks and is omitted. Other sizes and
+  firmware versions are unverified.
+
+To try it, make a copy of any existing custom JSON first. In HyperDRM, open
+**Calibration → Spatial profile**, select **Custom → Edit profile JSON**, paste
+the file contents, and select **Save profile**. Keep **Region rectangles**
+selected and check that colors appear on the expected edges in the receiver
+preview. To undo, re-import your previous profile or switch to **Average**.
+
 ## Spatial geometry
 
 Two renderers turn the 16 samples into the receiver's image. They are a saved
