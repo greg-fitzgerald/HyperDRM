@@ -4,6 +4,10 @@ Ambient Light for webOS, Hyperion and HyperHDR. An own webOS app and native ARM 
 
 ![HyperDRM logo](app/icon.png)
 
+## License
+
+The project adopts the [MIT License](LICENSE) for material the maintainer has the right to license and for new contributions submitted under MIT. Earlier third-party contributions are not covered by this grant unless their rights holders have authorized MIT licensing; see [license scope](LICENSE-NOTICE.md). Separately installed software and platform libraries retain their own licenses.
+
 ## Features
 
 - Spatial colors from 16 LG histogram regions, rendered either as interpolated transitions along the screen perimeter or from measured region rectangles.

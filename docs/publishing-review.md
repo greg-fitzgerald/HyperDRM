@@ -23,6 +23,8 @@ The boot hook is a symlink to `service/boot.sh` in the installed container. The 
 
 ## Source, licence and release
 
+**Update (2026-12-18):** The maintainer has adopted MIT for material the maintainer is authorized to license and new MIT contributions. See the [license](../LICENSE) and [scope notice](../LICENSE-NOTICE.md) for the status of earlier third-party contributions. This does not resolve the other publishing review items.
+
 Public repository page and raw README access were verified without credentials (HTTP 200); the API restricts anonymous requests. An identifiable project licence must be chosen by the owner. No vendored proprietary libraries are shipped. A release manifest must record the exact IPK hash/size and root requirement. The apps-repo package must use pool `main`, a public sourceUrl and public HTTPS manifest/IPK/icon URLs. No listing is ready until those URLs resolve without credentials.
 
 ## Evidence and remaining checks

@@ -53,6 +53,9 @@ def verify_package(version):
         for directory, filename in [('applications', 'appinfo.json'), ('packages', 'packageinfo.json')]:
             entry = archive.extractfile(f'usr/palm/{directory}/org.webosbrew.histogramhyperion/{filename}')
             assert json.load(entry)['version'] == version
+        for filename in ('LICENSE', 'LICENSE-NOTICE.md'):
+            entry = archive.extractfile(f'usr/palm/packages/org.webosbrew.histogramhyperion/{filename}')
+            assert entry.read() == (ROOT / filename).read_bytes()
         assert archive.extractfile('usr/palm/applications/org.webosbrew.histogramhyperion/version.js').read() == (ROOT / 'app/version.js').read_bytes()
         binary = archive.extractfile('usr/palm/services/org.webosbrew.histogramhyperion.service/histogram-service').read()
         assert binary[:4] == b'\x7fELF' and binary[4] == 1 and binary[18:20] == b'\x28\x00'
