@@ -1,6 +1,6 @@
 {
   "id": "org.webosbrew.histogramhyperion",
-  "version": "0.15.12",
+  "version": "0.16.0",
   "vendor": "Local development",
   "type": "web",
   "main": "index.html",

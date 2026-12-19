@@ -391,6 +391,10 @@ creates a new version tag and atomically pushes main and the tag to origin.
 An existing tag or a branch other than main is rejected. Attach the exact verified
 IPK to the matching Gitea release using an authorized session, then compare the
 downloaded attachment's size and SHA-256. Git access does not authorize web uploads.
+
+Thank every contributor in the release notes. Check merged pull requests,
+co-authored commits, and the reports and tests that contributed to the release.
+
 See [runtime architecture](docs/architecture.md) for module boundaries.
 
 ### Receiver resilience and updates
