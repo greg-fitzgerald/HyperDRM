@@ -9,6 +9,14 @@ This fork of [HyperDRM 0.16.0](https://github.com/matze19999/HyperDRM/tree/v0.16
 * PicCap keeps its own capture, power and autostart configuration. The service skips histogram startup, input preview changes, calibration and automatic switching in this mode. You can keep PicCap autostart enabled.
 * Protected video can still appear black. This build adds no protected-video capture capability. It also cannot repair a firmware implementation with all four symbols present but a nonfunctional initializer.
 
+## Checking playback on the CX
+
+**Test connection** checks whether the receiver accepts a connection. The LED preview shows the colors the receiver reports. Both can work even when an app's protected video produces no usable colors.
+
+On the tested CX, webOS menus produced changing colors. During protected live playback in the built-in YouTube TV app, all seven LED channels stayed black for 195 consecutive updates. PicCap remained connected to HyperHDR. Increasing LED brightness cannot recover color from an all-zero signal.
+
+The CX build uses PicCap alone for capture. A separate experiment with a legacy picture statistics interface coincided with an abnormal TV restart. Avoid using that interface on the CX. The package contains no such test or driver access.
+
 ## Installation
 
 1. Set up PicCap and a working HyperHDR or Hyperion receiver. Enable the JSON TCP server for the LED preview and the FlatBuffer server for PicCap.
