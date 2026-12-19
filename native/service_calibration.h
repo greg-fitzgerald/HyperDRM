@@ -3,6 +3,8 @@ static bool calibration_session(void *h, void *m, void *ctx) {
     (void)ctx;
     const char *p = payload(m);
     if (!strcmp(p, "{\"enabled\":true}")) {
+        if (piccap_only)
+            return respond(h, m, "{\"returnValue\":false,\"errorText\":\"Calibration needs LG histograms\"}");
         calibration_ctx.until = milliseconds() + 110000;
         if (capture_ctx.handle && vt_preset(capture_ctx.handle, 0) != 0) {
             calibration_ctx.until = 0;

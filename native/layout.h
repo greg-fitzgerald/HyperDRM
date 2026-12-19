@@ -109,7 +109,7 @@ static inline LedBlend layout_point_blend(double x, double y) {
 /* Use the TV's JSON-C library; validate every rectangle before replacing the
  * layout. The safety limit is independent of the installed LED count. */
 static bool layout_from_json(const char *text, LedBlend **result, unsigned *count) {
-    void *lib = dlopen("libjson-c.so.5", RTLD_NOW);
+    void *lib = open_json_c();
     if (!lib)
         return false;
     void *(*parse)(const char *) = dlsym(lib, "json_tokener_parse");

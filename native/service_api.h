@@ -10,6 +10,17 @@ static bool start_failure(void *h, void *m, const char *message) {
         message, retries.due ? "true" : "false", retries.blocked ? "true" : "false");
     return respond(h, m, json);
 }
+static bool request_piccap_only(void *h, void *m, int action) {
+    if (!playback_json.lib || !piccap_installed())
+        return respond(h, m, "{\"returnValue\":false,\"errorText\":\"This TV lacks LG histograms. PicCap and JSON-C are required.\"}");
+    if (capture_power_suspended)
+        return respond(h, m, "{\"returnValue\":false,\"errorText\":\"Turn on the display first\"}");
+    piccap_error[0] = 0;
+    piccap_pending = action;
+    next_piccap_probe = 0;
+    piccap_watch_until = milliseconds() + 10000;
+    return respond(h, m, "{\"returnValue\":true,\"pending\":true,\"activeSource\":\"PicCap\"}");
+}
 static bool start(void *h, void *m, void *ctx) {
     (void)ctx;
     const char *p = m ? payload(m) : NULL;
@@ -17,6 +28,8 @@ static bool start(void *h, void *m, void *ctx) {
         return respond(h, m,
                        "{\"returnValue\":false,\"errorText\":\"Start expects an empty object; use "
                        "settings to configure the receiver\"}");
+    if (piccap_only)
+        return request_piccap_only(h, m, 1);
     if (m)
         retry_reset(&retries);
     if (capture_power_suspended) {
@@ -47,6 +60,8 @@ static bool start(void *h, void *m, void *ctx) {
     return respond(h, m, "{\"returnValue\":true,\"connecting\":true}");
 }
 static bool initialize_capture(void *h, void *m) {
+    if (piccap_only)
+        return respond(h, m, "{\"returnValue\":false,\"errorText\":\"LG histograms unavailable\"}");
     if (!enter_developer_mode()) {
         stop_capture();
         set_error("Developer initialization needs root. Elevate this own service through Homebrew "
@@ -89,6 +104,8 @@ static bool initialize_capture(void *h, void *m) {
 }
 static bool stop(void *h, void *m, void *ctx) {
     (void)ctx;
+    if (piccap_only)
+        return request_piccap_only(h, m, 2);
     calibration_ctx.until = 0;
     retry_pause(&retries);
     bool bridging = bridge_phase != BRIDGE_IDLE;
@@ -115,6 +132,8 @@ static bool autostart_request(void *h, void *m, const char *p) {
             h, m,
             "{\"returnValue\":false,\"rootRequired\":true,\"errorText\":\"Root access is required "
             "to change autostart. Select Enable Root Access in Overview.\"}");
+    if (enabled && piccap_only)
+        return respond(h, m, "{\"returnValue\":false,\"errorText\":\"Use PicCap autostart on this TV\"}");
     if (!set_boot(enabled))
         return respond(
             h, m,
@@ -141,6 +160,8 @@ static bool restart_service(void *h, void *m, void *ctx) {
     return ok;
 }
 static bool handover_request(void *h, void *m, const char *p) {
+    if (piccap_only)
+        return respond(h, m, "{\"returnValue\":false,\"errorText\":\"Only PicCap is available on this TV\"}");
     bool enabled;
     if (strcmp(p, "{\"enabled\":true}") == 0)
         enabled = true;

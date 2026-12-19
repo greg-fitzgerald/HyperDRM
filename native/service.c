@@ -264,19 +264,27 @@ int main(void) {
     void *vt = dlopen("libvtcapture.so.1", RTLD_NOW),
          *ls = dlopen("libluna-service2.so.3", RTLD_NOW),
          *glib = dlopen("libglib-2.0.so.0", RTLD_NOW);
-    if (!vt || !ls || !glib) {
+    if (!ls || !glib) {
         fprintf(stderr, "Missing LG library: %s\n", dlerror());
         return 2;
     }
-    vt_init = symbol(vt, "vtCapture_initHistogram");
-    vt_preset = symbol(vt, "vtCapture_setPresetHistogram");
-    vt_get = symbol(vt, "vtCapture_getHistogram");
-    vt_finish = symbol(vt, "vtCapture_finalizeHistogram");
+    if (vt) {
+        vt_init = dlsym(vt, "vtCapture_initHistogram");
+        vt_preset = dlsym(vt, "vtCapture_setPresetHistogram");
+        vt_get = dlsym(vt, "vtCapture_getHistogram");
+        vt_finish = dlsym(vt, "vtCapture_finalizeHistogram");
+    }
+    piccap_only = !vt_init || !vt_preset || !vt_get || !vt_finish;
     call_once = symbol(ls, "LSCallOneReply");
     call_subscribe = symbol(ls, "LSCall");
     cancel_call = symbol(ls, "LSCallCancel");
     if (playback_json_init(&playback_json)) {
-        handover_load();
+        if (piccap_only) {
+            requested_source = MODE_PICCAP;
+            strcpy(target.receiver, "HyperHDR");
+            strcpy(target.output, "flatbuffer");
+        } else
+            handover_load();
         if (geteuid() == 0)
             mqtt_config_load();
         target_load(&playback_json, TARGET_PREF, &target);
@@ -328,7 +336,7 @@ int main(void) {
         return 3;
     }
     service_handle = handle;
-    input_preview.enabled = geteuid() == 0 && playback_json.lib;
+    input_preview.enabled = !piccap_only && geteuid() == 0 && playback_json.lib;
     if (!boot_enabled())
         retry_pause(&retries);
     power_state_tick(milliseconds());

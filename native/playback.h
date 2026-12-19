@@ -18,10 +18,15 @@ typedef struct {
     void *(*tokener_parse)(void *, const char *, int);
     int (*tokener_error)(void *);
     size_t (*tokener_end)(void *);
+    void (*tokener_flags)(void *, int);
     void (*tokener_free)(void *);
 } PlaybackJson;
+static inline void *open_json_c(void) {
+    void *lib = dlopen("libjson-c.so.5", RTLD_NOW);
+    return lib ? lib : dlopen("libjson-c.so.4", RTLD_NOW);
+}
 static inline bool playback_json_init(PlaybackJson *j) {
-    j->lib = dlopen("libjson-c.so.5", RTLD_NOW);
+    j->lib = open_json_c();
     if (!j->lib)
         return false;
     j->parse = dlsym(j->lib, "json_tokener_parse");
@@ -36,9 +41,11 @@ static inline bool playback_json_init(PlaybackJson *j) {
     j->tokener_parse = dlsym(j->lib, "json_tokener_parse_ex");
     j->tokener_error = dlsym(j->lib, "json_tokener_get_error");
     j->tokener_end = dlsym(j->lib, "json_tokener_get_parse_end");
+    j->tokener_flags = dlsym(j->lib, "json_tokener_set_flags");
     j->tokener_free = dlsym(j->lib, "json_tokener_free");
     if (!j->parse || !j->get || !j->type || !j->length || !j->at || !j->string || !j->boolean ||
-        !j->put || !j->tokener_new || !j->tokener_parse || !j->tokener_error || !j->tokener_end ||
+        !j->put || !j->tokener_new || !j->tokener_parse || !j->tokener_error ||
+        (!j->tokener_end && !j->tokener_flags) ||
         !j->tokener_free) {
         dlclose(j->lib);
         j->lib = NULL;
@@ -50,7 +57,7 @@ static inline bool playback_json_init(PlaybackJson *j) {
  * an otherwise valid prefix followed by unrelated or truncated content. */
 static inline void *playback_parse_exact(PlaybackJson *j, const char *text) {
     if (!j || !text || !j->tokener_new || !j->tokener_parse || !j->tokener_error ||
-        !j->tokener_end || !j->tokener_free || !j->put)
+        (!j->tokener_end && !j->tokener_flags) || !j->tokener_free || !j->put)
         return NULL;
     size_t length = strlen(text);
     if (length > 2 * 1024 * 1024)
@@ -58,8 +65,12 @@ static inline void *playback_parse_exact(PlaybackJson *j, const char *text) {
     void *tokener = j->tokener_new();
     if (!tokener)
         return NULL;
+    /* JSON-C 0.13 has no get_parse_end. Its strict parser rejects trailing
+     * tokens when given the complete buffer including the terminating NUL. */
+    if (!j->tokener_end)
+        j->tokener_flags(tokener, 0x01 /* JSON_TOKENER_STRICT */);
     void *root = j->tokener_parse(tokener, text, (int)length + 1);
-    size_t end = j->tokener_end(tokener);
+    size_t end = j->tokener_end ? j->tokener_end(tokener) : length;
     bool valid = j->tokener_error(tokener) == 0;
     while (end < length &&
            (text[end] == ' ' || text[end] == '\t' || text[end] == '\r' || text[end] == '\n'))

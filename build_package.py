@@ -6,13 +6,16 @@ synchronize(check=True)
 ROOT=Path(__file__).resolve().parent
 ID='org.webosbrew.histogramhyperion'
 VERSION=json.loads((ROOT/'app/appinfo.json').read_text(encoding='utf-8'))['version']
+# webOS 5 rejects epoch-zero tar member timestamps during IPK verification.
+# Keep the package reproducible using a fixed, past UTC date (2024-01-01).
+PACKAGE_MTIME = 1704067200
 def tar_bytes(entries):
     stream=io.BytesIO()
     with tarfile.open(fileobj=stream,mode='w') as tar:
         for name,body,mode in entries:
-            info=tarfile.TarInfo(name);info.size=len(body);info.mode=mode;info.mtime=0
+            info=tarfile.TarInfo(name);info.size=len(body);info.mode=mode;info.mtime=PACKAGE_MTIME
             tar.addfile(info,io.BytesIO(body))
-    return gzip.compress(stream.getvalue(), mtime=0)
+    return gzip.compress(stream.getvalue(), mtime=PACKAGE_MTIME)
 entries=[]
 for directory,target in [('app','applications/'+ID),('service','services/'+ID+'.service'),('package','packages/'+ID)]:
     for path in sorted((ROOT/directory).iterdir()):
@@ -23,7 +26,7 @@ control=f'Package: {ID}\nVersion: {VERSION}\nArchitecture: arm\nMaintainer: Loca
 members=[('debian-binary',b'2.0\n'),('control.tar.gz',tar_bytes([('control',control,0o644)])),('data.tar.gz',tar_bytes(entries))]
 out=bytearray(b'!<arch>\n')
 for name,body in members:
-    out.extend(f'{name+"/":<16}{0:<12}{0:<6}{0:<6}{"100644":<8}{len(body):<10}`\n'.encode());out.extend(body)
+    out.extend(f'{name+"/":<16}{PACKAGE_MTIME:<12}{0:<6}{0:<6}{"100644":<8}{len(body):<10}`\n'.encode());out.extend(body)
     if len(body)%2:out.extend(b'\n')
 destination=ROOT/('HyperDRM_'+VERSION+'_arm.ipk');destination.write_bytes(out)
 print(destination)

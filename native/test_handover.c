@@ -106,5 +106,23 @@ int main(void){
  answer(5,true,true);
  assert(handover_tick(false) && capture_source==SOURCE_PICCAP_STOPPING);
  confirm_stop();assert(!handover_tick(false));
+ /* Older TVs only send explicit commands and do not claim ownership. */
+ piccap_only=true;piccap_watch_until=clock_ms+20000;next_piccap_probe=0;
+ piccap_pending=1;piccap_only_tick(clock_ms,true);assert(strstr(last_uri,"/status"));
+ unsigned before=called;answer(0,true,true);
+ assert(called==before && !piccap_owned && piccap_connected && !piccap_pending);
+ clock_ms+=1100;piccap_only_tick(clock_ms,true);answer(0,false,false);
+ assert(!piccap_connected && !piccap_busy && !piccap_owned && called==before+1);
+ clock_ms+=1100;piccap_pending=1;piccap_only_tick(clock_ms,true);answer(0,false,false);
+ assert(strstr(last_uri,"/start"));answer(1,true,true);
+ clock_ms+=1100;piccap_pending=2;piccap_only_tick(clock_ms,true);answer(0,true,true);
+ assert(strstr(last_uri,"/stop"));answer(2,false,false);
+ clock_ms+=1100;piccap_pending=1;piccap_only_tick(clock_ms,true);
+ clock_ms+=3100;piccap_only_tick(clock_ms,true);
+ assert(!piccap_busy && !piccap_pending && !piccap_owned && strstr(piccap_error,"timed out"));
+ before=called;clock_ms+=5000;piccap_pending=1;piccap_only_tick(clock_ms,false);
+ assert(!piccap_pending && called==before);
+ piccap_only_tick(piccap_watch_until+1,true);assert(called==before);
+ puts("PASS: PicCap-only start, stop, external sessions, timeout and standby");
  puts("PASS: stable clear gate, bounded pause grace, immediate DRM fallback, disconnect/reconnect and cooldown, exclusive capture, custom targets and failures");return 0;
 }

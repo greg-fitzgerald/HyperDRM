@@ -53,6 +53,14 @@ static int tick(void *unused) {
     input_preview_tick(now);
     test_tick(&playback_json, now);
     display_tick(&playback_json, now, mqtt.stage == MQTT_READY);
+    if (piccap_only) {
+        if (mqtt.stage == MQTT_READY && now >= piccap_watch_until)
+            piccap_watch_until = now + 2000;
+        piccap_only_tick(now, !capture_power_suspended);
+        bool viewing = !capture_power_suspended && now < piccap_watch_until;
+        stream_tick(&playback_json, now, viewing && piccap_connected);
+        return 1;
+    }
     if (capture_power_suspended) {
         handover_tick(false);
         return 1;

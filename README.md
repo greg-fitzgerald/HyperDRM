@@ -1,3 +1,11 @@
+# HyperDRM 0.16.1 for LG CX
+
+**[Download the CX package](HyperDRM_0.16.1_arm.ipk)** · [Setup, tests and build instructions](compat/README.md)
+
+This fork runs in **PicCap compatibility mode** on LG CX webOS 5.6.2. It can start and stop PicCap, test the receiver and preview live LED colors. The CX lacks the LG histogram API, so protected video may still appear black. Keep your existing PicCap autostart setting. The original documentation below applies to TVs with histogram support.
+
+---
+
 # HyperDRM
 
 Ambient Light for webOS, Hyperion and HyperHDR. An own webOS app and native ARM service that reads LG color histograms and sends spatial LED colors to a configurable Hyperion or HyperHDR receiver.

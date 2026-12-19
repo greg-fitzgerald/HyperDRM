@@ -6,6 +6,7 @@
 /* Independent raw LED subscription: bounded, nonblocking, before receiver
  * color correction. Old result and newer data envelopes are both accepted. */
 #include "runtime_states.h"
+#define PREVIEW_LEDS 32
 typedef struct {
     int fd;
     StreamStage stage;
@@ -15,6 +16,7 @@ typedef struct {
     char *data, *request;
     size_t used, sent, length;
     unsigned char colors[16][3];
+    unsigned char preview[PREVIEW_LEDS][3];
     bool valid;
 } ReceiverStream;
 static ReceiverStream stream = {.fd = -1};
@@ -64,6 +66,7 @@ static bool stream_colors(PlaybackJson *j, void *root, uint64_t now) {
         return false;
     }
     uint64_t sums[16][3] = {{0}}, weights[16] = {0};
+    unsigned char preview[PREVIEW_LEDS][3] = {{0}};
     for (unsigned i = 0; i < stream.count; i++) {
         unsigned values[3];
         for (unsigned c = 0; c < 3; c++) {
@@ -75,6 +78,8 @@ static bool stream_colors(PlaybackJson *j, void *root, uint64_t now) {
             if (*end || n < 0 || n > 255)
                 return false;
             values[c] = (unsigned)n;
+            if (i < PREVIEW_LEDS)
+                preview[i][c] = (unsigned char)n;
         }
         LedBlend b = stream.mapping[i];
         unsigned w[2] = {65535 - b.weight, b.weight}, r[2] = {b.a, b.b};
@@ -98,6 +103,7 @@ static bool stream_colors(PlaybackJson *j, void *root, uint64_t now) {
     for (unsigned r = 0; r < 16; r++)
         for (unsigned c = 0; c < 3; c++)
             stream.colors[r][c] = weights[r] ? (unsigned char)(sums[r][c] / weights[r]) : mean[c];
+    memcpy(stream.preview, preview, sizeof(preview));
     stream.valid = true;
     stream.updated = now;
     stream.sequence++;

@@ -23,6 +23,8 @@ static bool status(void *h, void *m, void *ctx) {
     }
     test_error[error_used] = 0;
     uint64_t now = milliseconds();
+    if (piccap_only)
+        piccap_watch_until = now + 10000;
     FrameTiming frame = receiver_confirmed_timing();
     bool fresh_timing = capture_ctx.handle && capture_ctx.color_valid && frame.sampled &&
                         frame.sampled <= frame.queued && frame.queued <= frame.sent &&
@@ -55,6 +57,12 @@ static bool status(void *h, void *m, void *ctx) {
         used +=
             snprintf(json + used, sizeof(json) - used, "%s{\"position\":%.12g,\"region\":%u}",
                      i ? "," : "", calibration.points[i].position, calibration.points[i].region);
+    used += snprintf(json + used, sizeof(json) - used,
+                     "],\"histogramAvailable\":%s,\"receiverPreview\":[", piccap_only ? "false" : "true");
+    if (piccap_only && piccap_connected && stream.valid && now - stream.updated <= 2000)
+        for (unsigned i = 0; i < stream.count && i < PREVIEW_LEDS; ++i)
+            used += snprintf(json + used, sizeof(json) - used, "%s[%u,%u,%u]", i ? "," : "",
+                             stream.preview[i][0], stream.preview[i][1], stream.preview[i][2]);
     used += snprintf(json + used, sizeof(json) - used, "],\"customRectangles\":[");
     for (unsigned i = 0; i < calibration.rect_count && used + 96 < (int)sizeof(json); i++)
         used += snprintf(json + used, sizeof(json) - used,
@@ -64,7 +72,7 @@ static bool status(void *h, void *m, void *ctx) {
     used += snprintf(json + used, sizeof(json) - used, "],\"customRectangleCount\":%u,\"spatialRectangleCount\":%u,"
                                                              "\"customGeometry\":\"%s\","
                      "\"spatialGeometry\":\"%s\",\"overlapApplied\":%s,\"layoutUpdates\":%u,"
-                     "\"responseCalibrationSupported\":true,\"responseCalibrationAvailable\":%s,"
+                     "\"responseCalibrationSupported\":%s,\"responseCalibrationAvailable\":%s,"
                      "\"lastLayoutCheckAgeMs\":%lld,\"layoutError\":\"%s\","
                      "\"piccapFallbacks\":%u,\"piccapCooldownMs\":%llu,",
                      calibration.rect_count, spatial_rectangles,
@@ -72,6 +80,7 @@ static bool status(void *h, void *m, void *ctx) {
                      frame_overlap_response() ? calibration_key(calibration_effective()) : calibration_rectangles() ? "rectangles" : "rim",
                      frame_overlap_response() && capture_ctx.color_valid && capture_ctx.overlap_applied ? "true" : "false",
                      layout_updates,
+                     piccap_only ? "false" : "true",
                      calibration_measured_available() ? "true" : "false",
                      last_layout_check ? (long long)(now - last_layout_check) : -1, layout_error,
                      piccap_fallbacks,
@@ -133,7 +142,7 @@ static bool status(void *h, void *m, void *ctx) {
                  capture_power_suspended                    ? "Paused while TV display is off"
                  : capture_source == SOURCE_PICCAP_STARTING ? "Starting PicCap"
                  : capture_source == SOURCE_PICCAP_STOPPING ? "Stopping PicCap"
-                 : piccap_owned                             ? "PicCap"
+                 : piccap_owned || capture_source == SOURCE_PICCAP ? "PicCap"
                  : capture_ctx.handle                       ? "Histogram"
                                                             : "Stopped",
                  input_preview_status(), piccap_error);
@@ -160,7 +169,8 @@ static bool status(void *h, void *m, void *ctx) {
                          capture_ctx.rgb[i][0], capture_ctx.rgb[i][1], capture_ctx.rgb[i][2]);
     used += snprintf(json + used, sizeof(json) - used,
                      "],\"ledCount\":%u,\"spatialOutput\":%s,\"blackPercent\":[",
-                     receiver_layout.count, (receiver_layout.count || target_flatbuffer(&target)) ? "true" : "false");
+                     piccap_only ? stream.count : receiver_layout.count,
+                     (receiver_layout.count || target_flatbuffer(&target)) ? "true" : "false");
     for (int i = 0; i < 16; i++)
         used += snprintf(json + used, sizeof(json) - used, "%s%u", i ? "," : "",
                          capture_ctx.black_percent[i]);
@@ -176,7 +186,7 @@ static bool status(void *h, void *m, void *ctx) {
              retries.paused ? "true" : "false", retries.blocked ? "true" : "false",
              retries.attempts, piccap_installed() ? "true" : "false",
              handover_enabled ? "true" : "false", piccap_connected ? "true" : "false",
-             piccap_owned ? "PicCap" : "HyperDRM",
+             piccap_owned || piccap_only ? "PicCap" : "HyperDRM",
              protection == PLAYBACK_PROTECTED ? "protected"
              : protection == PLAYBACK_CLEAR   ? "non-secure decoder"
                                               : "unknown",

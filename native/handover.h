@@ -16,6 +16,11 @@
 #endif
 static PlaybackJson playback_json;
 static bool handover_enabled, piccap_owned, piccap_busy, media_busy, piccap_connected;
+/* Without LG histograms, PicCap retains ownership of its settings and power
+ * policy. Only a user command can start/stop it. Never enter handover logic. */
+static bool piccap_only;
+static int piccap_pending;
+static uint64_t piccap_watch_until;
 enum { MODE_AUTO, MODE_HYPERDRM, MODE_PICCAP };
 static unsigned requested_source;
 static const char *const source_modes[] = {"Auto", "HyperDRM", "PicCap"};
@@ -166,6 +171,30 @@ static bool piccap_reply(void *h, void *m, void *ctx) {
     piccap_token = 0;
     void *root = playback_json.parse(payload(m));
     bool ok = playback_true(&playback_json, root, "returnValue");
+    if (piccap_only) {
+        if (command == 0) {
+            void *running = playback_field(&playback_json, root, "isRunning");
+            ok = ok && running && playback_json.type(running) == 1;
+            bool active = ok && playback_json.boolean(running);
+            piccap_connected = active && playback_true(&playback_json, root, "connected");
+            capture_source = active ? SOURCE_PICCAP : SOURCE_HISTOGRAM;
+            /* A fresh status makes Start idempotent for an existing session. */
+            int action = piccap_pending;
+            piccap_pending = 0;
+            if (ok && action && (action == 1) != active) {
+                ok = piccap_request(action);
+                if (ok)
+                    capture_source = action == 1 ? SOURCE_PICCAP_STARTING : SOURCE_PICCAP_STOPPING;
+            }
+        }
+        if (!ok)
+            snprintf(piccap_error, sizeof(piccap_error), "PicCap %s failed",
+                     command == 1 ? "start" : command == 2 ? "stop" : "status request");
+        next_piccap_probe = milliseconds() + (command ? 300 : 1000);
+        if (root)
+            playback_json.put(root);
+        return true;
+    }
     if (command == 0) {
         void *running = playback_field(&playback_json, root, "isRunning");
         if (ok && running && playback_json.type(running) == 1) {
@@ -269,6 +298,37 @@ static bool piccap_request(int command) {
     if (command && command != 5)
         piccap_action_at = milliseconds();
     return piccap_busy;
+}
+/* Poll only while the UI is open or a command needs confirmation. A timeout
+ * drops the pending action. No repeated commands or fallback capture. */
+static inline void piccap_only_tick(uint64_t now, bool awake) {
+    if (!awake || now >= piccap_watch_until) {
+        piccap_pending = 0;
+        piccap_connected = false;
+        capture_source = SOURCE_HISTOGRAM;
+    }
+    if (piccap_busy && now >= piccap_deadline) {
+        LSError e;
+        error_init(&e);
+        cancel_call(service_handle, piccap_token, &e);
+        error_free(&e);
+        piccap_busy = false;
+        piccap_pending = 0;
+        piccap_connected = false;
+        capture_source = SOURCE_HISTOGRAM;
+        snprintf(piccap_error, sizeof(piccap_error), "PicCap request timed out");
+        next_piccap_probe = now + 3000;
+    }
+    if (!awake || piccap_busy || now >= piccap_watch_until || now < next_piccap_probe ||
+        !playback_json.lib)
+        return;
+    next_piccap_probe = now + 1000;
+    if (!piccap_installed() || !piccap_request(0)) {
+        piccap_pending = 0;
+        piccap_connected = false;
+        capture_source = SOURCE_HISTOGRAM;
+        snprintf(piccap_error, sizeof(piccap_error), "PicCap is unavailable");
+    }
 }
 static void select_manual_source(unsigned selection, bool histogram_running, bool starting,
                                  uint64_t now) {

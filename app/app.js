@@ -124,7 +124,34 @@ function callUri(uri, done, data) {
     bridge.call(uri, JSON.stringify(data || {}));
 }
 
+function displayPiccapOnly(result) {
+    var preview = result.receiverPreview || [];
+    var box = document.getElementById('regions');
+    box.textContent = '';
+    box.setAttribute('aria-label', 'Receiver LED colors');
+    var state = result.captureState || 'Stopped';
+    if (result.running) state = result.piccapConnected ? 'Running · receiver connected' : 'Running · waiting for receiver';
+    if (!result.piccapInstalled) state = 'Install PicCap to start lighting';
+    document.getElementById('status').textContent = 'PicCap · ' + state;
+    document.getElementById('endpoint').textContent = result.receiver + ' · ' + result.endpoint +
+        (preview.length ? ' · Receiver preview · ' + preview.length + ' of ' + result.ledCount + ' LEDs' : ' · No recent LED samples');
+    document.getElementById('diagnostics').textContent = 'HyperDRM ' + result.version + ' · ' +
+        (result.tvModel || 'webOS') + (result.piccapError ? ' · ' + result.piccapError : '');
+    preview.forEach(function(rgb, index) {
+        var e = document.createElement('div');
+        e.className = 'swatch';
+        e.style.backgroundColor = 'rgb(' + rgb.join(',') + ')';
+        e.title = 'Receiver LED ' + (index + 1);
+        box.appendChild(e);
+    });
+    checkServiceVersion(result);
+}
+
 function display(result) {
+    if (typeof result.histogramAvailable === 'boolean' && document.body) {
+        document.body.classList.toggle('piccap-only', !result.histogramAvailable);
+        document.getElementById('previewHelp').hidden = result.histogramAvailable;
+    }
     var colorTuningCompatible = typeof HYPERDRM_APP_VERSION === 'undefined' || result.version === HYPERDRM_APP_VERSION;
     colorTuningStatus = result.returnValue !== false && colorTuningCompatible ? result.colorTuning || null : null;
     if (typeof applyColorTuningStatus === 'function') applyColorTuningStatus(colorTuningStatus);
@@ -213,6 +240,10 @@ function display(result) {
     }
     document.getElementById('error').textContent = actionError || result.errorText || result.error || '';
     document.getElementById('status').textContent = result.returnValue === false ? 'Service unavailable' : (result.receiverConnecting ? 'Connecting to receiver' : result.running ? 'Running' : 'Stopped') + ' · ' + (result.frames || 0) + ' acknowledged color updates';
+    if (result.histogramAvailable === false) {
+        displayPiccapOnly(result);
+        return;
+    }
     if (result.powerPaused) {
         document.getElementById('status').textContent = 'Paused while TV display is off';
         document.getElementById('regions').textContent = '';

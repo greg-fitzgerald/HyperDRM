@@ -135,3 +135,17 @@ requests.length=0;elements.histogramWait.onclick.call(elements.histogramWait);as
 status.piccapHistogramWaitMs=30000;context.display(status);requests.length=0;elements.histogramWait.onclick.call(elements.histogramWait);assert.deepEqual(requests[0].data,{delayMs:0});
 assert(controls.includes(elements.histogramWait));
 console.log('PASS: receiver fields, output transport, port validation, saved-token retention, test control, diagnostics and rectangle profile round-trip');
+
+const cx = Object.assign({}, status, {
+  histogramAvailable:false, tvModel:'CX', activeSource:'PicCap', running:true,
+  piccapConnected:true, ledCount:7, receiverPreview:[[1,2,3],[4,5,6]]
+});
+const swatches=[];
+elements.regions.appendChild = node => swatches.push(node);
+context.display(cx);
+assert(elements.status.textContent.includes('receiver connected'));
+assert(elements.endpoint.textContent.includes('2 of 7 LEDs'));
+assert.strictEqual(swatches[1].style.backgroundColor, 'rgb(4,5,6)');
+context.display(Object.assign({}, cx, {running:false, captureState:'Stopped', receiverPreview:[]}));
+assert(elements.status.textContent.includes('Stopped'));
+assert(elements.endpoint.textContent.includes('No recent LED samples'));

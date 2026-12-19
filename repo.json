@@ -11,8 +11,8 @@
     {
       "id": "org.webosbrew.histogramhyperion",
       "title": "HyperDRM",
-      "iconUri": "https://raw.githubusercontent.com/matze19999/HyperDRM/main/app/icon.png",
-      "manifestUrl": "https://raw.githubusercontent.com/matze19999/HyperDRM/main/HyperDRM.manifest.json",
+      "iconUri": "https://raw.githubusercontent.com/greg-fitzgerald/HyperDRM/main/app/icon.png",
+      "manifestUrl": "https://raw.githubusercontent.com/greg-fitzgerald/HyperDRM/main/HyperDRM.manifest.json",
       "shortDescription": "Ambient lighting for rooted LG webOS TVs with Hyperion or HyperHDR."
     }
   ]

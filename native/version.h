@@ -1,4 +1,4 @@
 #ifndef HYPERDRM_VERSION_H
 #define HYPERDRM_VERSION_H
-#define HYPERDRM_VERSION "0.16.0"
+#define HYPERDRM_VERSION "0.16.1"
 #endif

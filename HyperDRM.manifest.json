@@ -1,15 +1,15 @@
 {
   "id": "org.webosbrew.histogramhyperion",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "type": "web",
   "title": "HyperDRM",
   "appDescription": "Ambient lighting for webOS, Hyperion and HyperHDR",
-  "iconUri": "https://raw.githubusercontent.com/matze19999/HyperDRM/main/app/icon.png",
-  "sourceUrl": "https://github.com/matze19999/HyperDRM",
+  "iconUri": "https://raw.githubusercontent.com/greg-fitzgerald/HyperDRM/main/app/icon.png",
+  "sourceUrl": "https://github.com/greg-fitzgerald/HyperDRM",
   "rootRequired": true,
-  "ipkUrl": "https://raw.githubusercontent.com/matze19999/HyperDRM/v0.16.0/HyperDRM_0.16.0_arm.ipk",
+  "ipkUrl": "https://raw.githubusercontent.com/greg-fitzgerald/HyperDRM/main/HyperDRM_0.16.1_arm.ipk",
   "ipkHash": {
-    "sha256": "26f0f274e47bf43cb81db289c59fbbc66305db2a0abf46df4e25019d997f24bd"
+    "sha256": "f7fc6f346fb1d8a64fb58a7a12a5408320408c0b9222f7dd6b57c85189271aff"
   },
-  "ipkSize": 1282186
+  "ipkSize": 1360838
 }

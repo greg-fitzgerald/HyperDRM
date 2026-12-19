@@ -63,6 +63,8 @@ static bool source_mode_request(void *h, void *m, const char *mode) {
         selection++;
     if (selection > MODE_PICCAP || !playback_json.lib || geteuid() != 0)
         return respond(h, m, "{\"returnValue\":false,\"errorText\":\"Source mode requires root and Auto, HyperDRM or PicCap\"}");
+    if (piccap_only && selection != MODE_PICCAP)
+        return respond(h, m, "{\"returnValue\":false,\"errorText\":\"Only PicCap is available on this TV\"}");
     if (selection == MODE_PICCAP && (!piccap_installed() || !target_piccap_compatible(&target)))
         return respond(h, m, "{\"returnValue\":false,\"errorText\":\"PicCap requires its installed service and a compatible receiver address\"}");
     if (selection != MODE_AUTO && (retries.blocked || CALIBRATION_ACTIVE))
@@ -188,7 +190,7 @@ static bool mqtt_publish_state(uint64_t now) {
     bool sending = capture_ctx.handle && capture_ctx.frames && capture_ctx.last_output_at &&
                    receiver_ready() &&
                    now >= capture_ctx.last_output_at && now - capture_ctx.last_output_at < 1500;
-    const char *source = piccap_owned && capture_source == SOURCE_PICCAP && piccap_connected
+    const char *source = (piccap_owned || piccap_only) && capture_source == SOURCE_PICCAP && piccap_connected
                              ? "PicCap" : sending ? "HyperDRM" : "None";
     int n = snprintf(json, sizeof(json),
                      "{\"activeSource\":\"%s\",\"sourceMode\":\"%s\",\"receiverState\":\"%s\","
@@ -208,7 +210,7 @@ static bool mqtt_publish_state(uint64_t now) {
                      sending || !strcmp(source, "PicCap") ? "Connected" : retries.due ? "Retrying" : "Idle",
                      error, test_stage_name(), test_error,
                      !target.black_bar_detection_disabled && capture_ctx.handle && capture_ctx.letterbox_mode ? "ON" : "OFF",
-                     !retries.paused && (capture_ctx.handle || receiver_runtime.starting || piccap_owned || retries.due) ? "ON" : "OFF",
+                     (piccap_only ? capture_source == SOURCE_PICCAP : !retries.paused && (capture_ctx.handle || receiver_runtime.starting || piccap_owned || retries.due)) ? "ON" : "OFF",
                      boot_enabled() ? "ON" : "OFF", handover_enabled ? "ON" : "OFF",
                      hdmi_input_enabled(1) ? "ON" : "OFF", hdmi_input_enabled(2) ? "ON" : "OFF",
                      hdmi_input_enabled(3) ? "ON" : "OFF", hdmi_input_enabled(4) ? "ON" : "OFF",

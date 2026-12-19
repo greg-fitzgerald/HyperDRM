@@ -55,3 +55,4 @@ service/handover.json
 
 test-color_tuning
 service/color-tuning.json
+test_*.arm
