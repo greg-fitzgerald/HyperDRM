@@ -1,5 +1,6 @@
 'use strict';
 var pending = [];
+var colorTuningStatus = null;
 var actionError = '';
 var versionCompatible = typeof HYPERDRM_APP_VERSION === 'undefined';
 
@@ -69,14 +70,14 @@ function showProfile() {
 }
 
 function call(method, done, data) {
-    if (!versionCompatible && ['start', 'autostart', 'handover', 'hdmiPiccap', 'hdmiPiccapDelay', 'piccapHistogramWait', 'settings', 'blackBarDetection', 'testConnection', 'calibration', 'calibrationSession', 'calibrationDraft', 'mqttSettings', 'sourceMode'].indexOf(method) >= 0 && !(method === 'calibrationSession' && data && data.enabled === false)) {
+    if (!versionCompatible && ['start', 'autostart', 'handover', 'hdmiPiccap', 'hdmiPiccapDelay', 'piccapHistogramWait', 'settings', 'blackBarDetection', 'colorTuning', 'testConnection', 'calibration', 'calibrationSession', 'calibrationDraft', 'mqttSettings', 'sourceMode'].indexOf(method) >= 0 && !(method === 'calibrationSession' && data && data.enabled === false)) {
         done({
             returnValue: false,
             errorText: 'App and service versions do not match. Finish the update first.'
         });
         return;
     }
-    if (['start', 'stop', 'autostart', 'handover', 'hdmiPiccap', 'hdmiPiccapDelay', 'piccapHistogramWait', 'settings', 'blackBarDetection', 'testConnection', 'calibration'].indexOf(method) >= 0) clearActionError();
+    if (['start', 'stop', 'autostart', 'handover', 'hdmiPiccap', 'hdmiPiccapDelay', 'piccapHistogramWait', 'settings', 'blackBarDetection', 'colorTuning', 'testConnection', 'calibration'].indexOf(method) >= 0) clearActionError();
     callUri('luna://org.webosbrew.histogramhyperion.service/' + method, function(result) {
         if (method !== 'status' && result.returnValue === false) showActionError(result.errorText || 'The action failed.');
         done(result);
@@ -124,6 +125,9 @@ function callUri(uri, done, data) {
 }
 
 function display(result) {
+    var colorTuningCompatible = typeof HYPERDRM_APP_VERSION === 'undefined' || result.version === HYPERDRM_APP_VERSION;
+    colorTuningStatus = result.returnValue !== false && colorTuningCompatible ? result.colorTuning || null : null;
+    if (typeof applyColorTuningStatus === 'function') applyColorTuningStatus(colorTuningStatus);
     var blackBars = document.getElementById('blackBarDetection');
     if (blackBars) {
         var supported = result.blackBarDetectionWritable === true && typeof result.blackBarDetection === 'boolean';
@@ -607,6 +611,6 @@ document.getElementById('geometry').onclick = function() {
     }
     showProfile();
 };
-setupRemoteNavigation(['overviewTab', 'receiverTab', 'calibrationTab', 'reloadService', 'grantRoot', 'start', 'stop', 'refresh', 'autostart', 'handover', 'sourceMode', 'hdmi1', 'hdmi2', 'hdmi3', 'hdmi4', 'hdmiDelay', 'histogramWait', 'calibrationShortcut', 'receiver', 'output', 'hostField', 'portField', 'piccapPortField', 'captureIntervalField', 'blackCutoffField', 'tokenField', 'clearToken', 'saveTarget', 'testConnection', 'blackBarDetection', 'mqttEnabled', 'mqttHostField', 'mqttPortField', 'mqttUserField', 'mqttPasswordField', 'mqttClearPassword', 'mqttSave', 'mqttRestoreRoot', 'calibrateOverlap', 'calibrate', 'validateCalibration', 'profile', 'saveProfile', 'editProfile', 'geometry', 'customProfileField', 'cancelCalibration'].map(function(id) {
+setupRemoteNavigation(['overviewTab', 'receiverTab', 'calibrationTab', 'reloadService', 'grantRoot', 'start', 'stop', 'refresh', 'autostart', 'handover', 'sourceMode', 'hdmi1', 'hdmi2', 'hdmi3', 'hdmi4', 'hdmiDelay', 'histogramWait', 'calibrationShortcut', 'receiver', 'output', 'hostField', 'portField', 'piccapPortField', 'captureIntervalField', 'blackCutoffField', 'tokenField', 'clearToken', 'saveTarget', 'testConnection', 'blackBarDetection', 'colorMode', 'sceneCuts', 'mqttEnabled', 'mqttHostField', 'mqttPortField', 'mqttUserField', 'mqttPasswordField', 'mqttClearPassword', 'mqttSave', 'mqttRestoreRoot', 'calibrateOverlap', 'calibrate', 'validateCalibration', 'profile', 'saveProfile', 'editProfile', 'geometry', 'customProfileField', 'cancelCalibration'].map(function(id) {
     return document.getElementById(id);
 }).filter(Boolean), document, window);
